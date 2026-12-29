@@ -1,71 +1,69 @@
-# transit-de-tools README
+# Transit DE Tools
 
-This is the README for your extension "transit-de-tools". After writing up a brief description, we recommend including the following sections.
+A VS Code extension that processes Bangkok public transit data (GTFS), converts it to GeoJSON, and displays stops, routes and live vehicle positions on an interactive map.
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+- **GTFS to GeoJSON pipeline:** parses `stops.txt` and `shapes.txt`, skips rows whose coordinates cannot be parsed, and exports `stops.geojson` and `routes.geojson`
+- **Interactive map:** shows stops and route lines on a Leaflet map, with a route filter
+- **Stop density heatmap:** highlights areas with many or few stops
+- **Live vehicle tracking:** subscribes to the MQTT topic `bangkok/transit/gps` and moves vehicle markers as messages arrive
+- **Path finding:** finds the shortest path between two points over a graph of stops within 500 m of each other (NetworkX)
 
-For example if there is an image subfolder under your extension project workspace:
+## Tech Stack
 
-\!\[feature X\]\(images/feature-x.png\)
+TypeScript, VS Code Extension API, Python, NetworkX, Leaflet, MQTT, Webpack
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+## How It Works
 
-## Requirements
+```
+GTFS files (data/gtfs) ──> validate_gtfs.py ──> stops.geojson, routes.geojson
+          │
+          ├──> extension.ts ──> Leaflet map <── MQTT vehicle positions
+          │
+          └──> route_engine.py (NetworkX) ──> path drawn on the map
+```
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+## Getting Started
 
-## Extension Settings
+### 1. Add the data
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+The GTFS files are not included in this repository. Place them here:
 
-For example:
+```
+data/gtfs/
+├── stops.txt
+├── routes.txt
+├── trips.txt
+└── shapes.txt
+```
 
-This extension contributes the following settings:
+### 2. Install dependencies
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+```bash
+npm install
+python3 -m venv .venv
+source .venv/bin/activate
+pip install networkx
+```
 
-## Known Issues
+### 3. Run
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
+1. Open the project in VS Code and press `F5`
+2. In the new window, click the **Transit DE Tools** icon in the Activity Bar
+3. Choose **Open Live Stream & GTFS Map** or **Run Airflow ETL Pipeline**
 
-## Release Notes
+### Sending a test vehicle position
 
-Users appreciate release notes as you update your extension.
+Publish a message like this to `bangkok/transit/gps` on `broker.emqx.io`:
 
-### 1.0.0
+```json
+{ "vehicleId": "BUS-01", "lat": 13.7563, "lng": 100.5018 }
+```
 
-Initial release of ...
+## Known Limitations
 
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+- The pipeline command runs a Python script directly. It does not use Apache Airflow yet, despite the command name.
+- Path finding uses walking links between nearby stops only. It does not use bus or train schedules yet.
+- CSV parsing does not support commas inside quoted fields.
+- Live tracking uses a public MQTT broker, so the data is for testing only.
