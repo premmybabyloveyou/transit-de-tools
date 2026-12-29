@@ -1,7 +1,7 @@
 # Transit DE Tools
 
 A VS Code extension that processes Bangkok public transit data (GTFS), converts it to GeoJSON, and displays stops, routes and live vehicle positions on an interactive map.
-
+learning project I built as a  to practice ETL with real public transit data.
 ## Features
 
 - **GTFS to GeoJSON pipeline:** parses `stops.txt` and `shapes.txt`, skips rows whose coordinates cannot be parsed, and exports `stops.geojson` and `routes.geojson`
